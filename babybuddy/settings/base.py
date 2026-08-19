@@ -169,7 +169,7 @@ REVERSE_PROXY_AUTH = bool(strtobool(os.environ.get("REVERSE_PROXY_AUTH") or "Fal
 if REVERSE_PROXY_AUTH:
     # Must appear AFTER AuthenticationMiddleware.
     MIDDLEWARE.append("babybuddy.middleware.CustomRemoteUser")
-    AUTHENTICATION_BACKENDS.append("django.contrib.auth.backends.RemoteUserBackend")
+    AUTHENTICATION_BACKENDS.append("babybuddy.backends.RemoteUserBackend")
 
 
 # Timezone
@@ -401,6 +401,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 BABY_BUDDY = {
     "ALLOW_UPLOADS": bool(strtobool(os.environ.get("ALLOW_UPLOADS") or "True")),
     "READ_ONLY_GROUP_NAME": "read_only",
+    "REVERSE_PROXY_AUTH_READ_ONLY": bool(
+        strtobool(os.environ.get("REVERSE_PROXY_AUTH_READ_ONLY") or "False")
+    ),
 }
 
 # Home assistant specific configuration

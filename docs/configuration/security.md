@@ -94,9 +94,27 @@ Enable use of `PROXY_HEADER` to pass the username of an authenticated user.
 This setting should _only_ be used with a properly configured reverse proxy to
 ensure the headers are not forwarded from sources other than your proxy.
 
+Users that do not already exist in Baby Buddy are created on their first
+authenticated request. Such users are created with the same defaults as users
+added from the user interface, see [`REVERSE_PROXY_AUTH_READ_ONLY`](#reverse_proxy_auth_read_only)
+to create them as read only users instead.
+
 **See also**
 
 - [`PROXY_HEADER`](#proxy_header)
+- [`REVERSE_PROXY_AUTH_READ_ONLY`](#reverse_proxy_auth_read_only)
+
+## `REVERSE_PROXY_AUTH_READ_ONLY`
+
+_Default:_ `False`
+
+Create users added by [`REVERSE_PROXY_AUTH`](#reverse_proxy_auth) as read only
+users, restricting them to viewing data only. This setting only applies when a
+user is first created; changes made to a user afterwards are never overwritten.
+
+**See also**
+
+- [`REVERSE_PROXY_AUTH`](#reverse_proxy_auth)
 
 ## `SECRET_KEY`
 
