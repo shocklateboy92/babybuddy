@@ -175,6 +175,69 @@ class TemplateTagsTestCase(TestCase):
         self.assertEqual(data["feedings"][-1]["total"], 20.0)
         self.assertEqual(data["feedings"][-1]["count"], 2)
 
+    def test_card_feeding_amounts_day(self):
+        data = cards.card_feeding_amounts_day(self.context, self.child, self.date)
+
+        self.assertEqual(data["type"], "feeding")
+        self.assertFalse(data["empty"])
+        self.assertFalse(data["hide_empty"])
+
+        self.assertEqual(data["total_amount"], 2.5)
+        self.assertEqual(data["total_count"], 3)
+
+        # Breastfeeding instances have no recorded amount but must still be
+        # counted so that the type is not presented as empty.
+        self.assertEqual(data["stats"]["breast milk"]["amount"], 0.0)
+        self.assertEqual(data["stats"]["breast milk"]["count"], 2)
+        self.assertEqual(data["stats"]["breast milk"]["pct"], 0.0)
+
+        self.assertEqual(data["stats"]["formula"]["amount"], 2.5)
+        self.assertEqual(data["stats"]["formula"]["count"], 1)
+        self.assertEqual(data["stats"]["formula"]["pct"], 100.0)
+
+        # All types are always present so that colors remain stable.
+        self.assertEqual(data["stats"]["solid food"]["count"], 0)
+        self.assertEqual(data["stats"]["solid food"]["amount"], 0.0)
+
+    def test_card_feeding_amounts_day_empty(self):
+        date = timezone.make_aware(
+            timezone.localtime().strptime("2017-11-13", "%Y-%m-%d")
+        )
+        data = cards.card_feeding_amounts_day(self.context, self.child, date)
+
+        self.assertTrue(data["empty"])
+        self.assertEqual(data["total_amount"], 0)
+        self.assertEqual(data["total_count"], 0)
+
+    def test_card_feeding_amounts_day_counts_by_end_time(self):
+        """
+        A feeding spanning midnight belongs to the day it ended, matching
+        `card_feeding_recent`.
+        """
+        start = timezone.make_aware(
+            timezone.localtime().strptime("2017-11-13 23:30", "%Y-%m-%d %H:%M")
+        )
+        models.Feeding.objects.create(
+            child=self.child,
+            start=start,
+            end=start + timezone.timedelta(minutes=45),
+            type="formula",
+            method="bottle",
+            amount=60,
+        )
+
+        started = cards.card_feeding_amounts_day(self.context, self.child, start)
+        self.assertTrue(started["empty"])
+        self.assertEqual(started["total_count"], 0)
+
+        ended = cards.card_feeding_amounts_day(
+            self.context, self.child, start + timezone.timedelta(days=1)
+        )
+        self.assertFalse(ended["empty"])
+        self.assertEqual(ended["total_count"], 1)
+        self.assertEqual(ended["total_amount"], 60)
+        self.assertEqual(ended["stats"]["formula"]["count"], 1)
+
     def test_card_feeding_last(self):
         data = cards.card_feeding_last(self.context, self.child)
         self.assertEqual(data["type"], "feeding")

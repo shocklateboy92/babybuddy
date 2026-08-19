@@ -12,6 +12,15 @@ from core.templatetags.misc import feeding_time_diff_base
 
 register = template.Library()
 
+# Progress bar colors for each Feeding type, keyed to keep a type's color
+# stable regardless of which types are present on a given day.
+FEEDING_TYPE_CSS_CLASSES = {
+    "breast milk": "bg-primary",
+    "fortified breast milk": "bg-info",
+    "formula": "bg-secondary",
+    "solid food": "bg-success",
+}
+
 
 def _hide_empty(context):
     return context["request"].user.settings.dashboard_hide_empty
@@ -267,6 +276,61 @@ def card_feeding_last_method(context, child):
         "type": "feeding",
         "feedings": list(reversed(instances)),
         "empty": empty,
+        "hide_empty": _hide_empty(context),
+    }
+
+
+@register.inclusion_tag("cards/feeding_amounts_day.html", takes_context=True)
+def card_feeding_amounts_day(context, child, date=None):
+    """
+    Creates a break down by type of the amount fed for a specific date.
+
+    Feedings are attributed to the day they finished, matching
+    `card_feeding_recent`, so a feeding spanning midnight counts once, on the
+    day it ended.
+
+    :param child: an instance of the Child model.
+    :param date: a Date object for the day to filter.
+    :returns: a dictionary with per type amounts and counts for date.
+    """
+    if not date:
+        date = timezone.localtime().date()
+
+    instances = models.Feeding.objects.filter(
+        child=child, end__year=date.year, end__month=date.month, end__day=date.day
+    )
+
+    # Amount is optional, so a type may have feedings but no recorded amount.
+    # Track counts separately to avoid presenting such a type as empty.
+    stats = collections.OrderedDict()
+    for key, name in models.Feeding.type.field.choices:
+        stats[key] = {
+            "name": name,
+            "amount": 0.0,
+            "count": 0,
+            "pct": 0.0,
+            "css_class": FEEDING_TYPE_CSS_CLASSES.get(key, "bg-primary"),
+        }
+
+    for instance in instances:
+        stat = stats[instance.type]
+        stat["count"] += 1
+        if instance.amount:
+            stat["amount"] += instance.amount
+
+    total_amount = sum(stat["amount"] for stat in stats.values())
+    total_count = sum(stat["count"] for stat in stats.values())
+
+    if total_amount > 0:
+        for stat in stats.values():
+            stat["pct"] = stat["amount"] / total_amount * 100
+
+    return {
+        "type": "feeding",
+        "stats": stats,
+        "total_amount": total_amount,
+        "total_count": total_count,
+        "empty": total_count == 0,
         "hide_empty": _hide_empty(context),
     }
 

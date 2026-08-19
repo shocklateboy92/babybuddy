@@ -1,0 +1,49 @@
+{% extends 'cards/base.html' %}
+{% load i18n %}
+{% block header %}
+    <a href="{% url "core:feeding-list" %}">{% trans "Today's Feeding" %}</a>
+{% endblock %}
+{% block title %}
+    {% if total_count == 0 %}
+        {% trans "None" %}
+    {% elif total_amount > 0 %}
+        {{ total_amount|floatformat }}
+    {% else %}
+        {% blocktrans trimmed count counter=total_count %}
+            {{ counter }} feeding
+        {% plural %}
+            {{ counter }} feedings
+        {% endblocktrans %}
+    {% endif %}
+{% endblock %}
+{% block content %}
+    {% if total_amount > 0 %}
+        <div class="progress mt-3" role="progressbar">
+            {% for key, info in stats.items %}
+                {% if info.pct > 0 %}
+                    <div class="progress-bar {{ info.css_class }} lead"
+                         style="width: {{ info.pct|safe }}%">{{ info.amount|floatformat }}</div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}
+{% block listgroup %}
+    <ul class="list-group list-group-flush text-body-secondary small">
+        {% for key, info in stats.items %}
+            {% if info.count > 0 %}
+                <li class="list-group-item">
+                    {{ info.name }}
+                    <span class="float-end">
+                        {% if info.amount > 0 %}{{ info.amount|floatformat }}{% endif %}
+                        {% blocktrans trimmed count counter=info.count %}
+                            ({{ counter }} feeding)
+                        {% plural %}
+                            ({{ counter }} feedings)
+                        {% endblocktrans %}
+                    </span>
+                </li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+{% endblock %}
