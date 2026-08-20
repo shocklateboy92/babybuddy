@@ -51,8 +51,9 @@ class UserLanguageMiddleware:
 class UserTimezoneMiddleware:
     """
     Sets the timezone based on a user specific setting. This middleware must run after
-    `django.contrib.auth.middleware.AuthenticationMiddleware` because it uses the
-    request.user object.
+    the middleware that authenticates the request, because it uses the request.user
+    object. With `REVERSE_PROXY_AUTH` that is `CustomRemoteUser` rather than
+    `django.contrib.auth.middleware.AuthenticationMiddleware`.
     """
 
     def __init__(self, get_response):

@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+import importlib
+import os
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -105,3 +108,39 @@ class ReverseProxyAuthTestCase(TestCase):
         c.get("/welcome/", HTTP_REMOTE_USER="existing")
         user.refresh_from_db()
         self.assertFalse(user.is_superuser)
+
+    def test_remote_user_middleware_runs_before_user_settings_middleware(self):
+        """
+        `CustomRemoteUser` must authenticate the request before the middleware
+        that reads `request.user`, otherwise the user's timezone and language
+        are silently ignored under `REVERSE_PROXY_AUTH`.
+        """
+        from babybuddy.settings import base
+
+        original = os.environ.get("REVERSE_PROXY_AUTH")
+        os.environ["REVERSE_PROXY_AUTH"] = "True"
+        try:
+            importlib.reload(base)
+            middleware = base.MIDDLEWARE
+            remote_user = middleware.index("babybuddy.middleware.CustomRemoteUser")
+
+            self.assertGreater(
+                remote_user,
+                middleware.index(
+                    "django.contrib.auth.middleware.AuthenticationMiddleware"
+                ),
+            )
+            self.assertLess(
+                remote_user,
+                middleware.index("babybuddy.middleware.UserTimezoneMiddleware"),
+            )
+            self.assertLess(
+                remote_user,
+                middleware.index("babybuddy.middleware.UserLanguageMiddleware"),
+            )
+        finally:
+            if original is None:
+                del os.environ["REVERSE_PROXY_AUTH"]
+            else:
+                os.environ["REVERSE_PROXY_AUTH"] = original
+            importlib.reload(base)
