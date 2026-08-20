@@ -17,6 +17,8 @@ FROM lscr.io/linuxserver/babybuddy:v2.10.0-ls246@sha256:6ec73b5319300e48fc9389e0
 
 COPY babybuddy/backends.py \
      /app/www/public/babybuddy/backends.py
+COPY babybuddy/middleware.py \
+     /app/www/public/babybuddy/middleware.py
 COPY babybuddy/settings/base.py \
      /app/www/public/babybuddy/settings/base.py
 COPY dashboard/templatetags/cards.py \
