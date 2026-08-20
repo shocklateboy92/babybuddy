@@ -167,8 +167,14 @@ REVERSE_PROXY_AUTH = bool(strtobool(os.environ.get("REVERSE_PROXY_AUTH") or "Fal
 
 # Use remote user middleware when reverse proxy auth is enabled.
 if REVERSE_PROXY_AUTH:
-    # Must appear AFTER AuthenticationMiddleware.
-    MIDDLEWARE.append("babybuddy.middleware.CustomRemoteUser")
+    # Must appear AFTER AuthenticationMiddleware, and BEFORE the middleware
+    # that reads request.user. Appending it instead leaves request.user
+    # anonymous for `UserTimezoneMiddleware` and `UserLanguageMiddleware`, so a
+    # user's timezone and language are silently ignored.
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index("babybuddy.middleware.UserTimezoneMiddleware"),
+        "babybuddy.middleware.CustomRemoteUser",
+    )
     AUTHENTICATION_BACKENDS.append("django.contrib.auth.backends.RemoteUserBackend")
 
 
